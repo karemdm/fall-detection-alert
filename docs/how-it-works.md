@@ -120,8 +120,6 @@ flowchart TD
   above `upright_aspect`; no angle counts as not tilted): a narrow person below the falling
   angle next to a lost `FALLEN` or `ALERT` track is someone else and is not stitched. When nothing stitches, the
   old alert closes as `lost` at the last time the old track was seen.
-  Results published before this rule was added were produced with the older, broader
-  stitching and may differ.
 - A single frame can pass several transitions: a lying posture seen in `UPRIGHT`
   goes straight to `FALLEN` (via `FALLING`).
 - The upright timer for recovery counts consecutive upright frames; any

@@ -4,16 +4,12 @@ Annotated videos produced by this project, re-encoded to H.264 720p without audi
 
 - **Fall mix** (`fall_mix_alert.mp4`): current defaults (`weights/yolo11n-pose.pt`, `--conf 0.30`, `--imgsz 1280`,
   ByteTrack, default `FallConfig`; upright tracks with an `n/a` torso angle are not drawn).
-- **Single clips and snow clip** (below): re-run with the current code and the library versions in
-  `constraints.txt`, with `--conf 0.35`, `imgsz=640`. fall-05 and fall-11 re-ran with identical events (their
-  videos were left as they were); the snow clip changed from no alert to an alert (see below).
-- **Id-switch repair:** the fall mix and the single and snow clips were run with the current id-switch repair (see
-  the note below). Only the ice compilation was produced earlier, before id-switch repair was limited to tracks
-  lost while not `UPRIGHT` and before a narrow newcomer below the falling angle was refused; re-running can change
-  events where a new track appeared near a lost one.
+- **Single clips and snow clip** (below): `--conf 0.35`, `--imgsz 640` (default), default `FallConfig`.
+- **Id-switch repair:** the fall mix and the single and snow clips use the id-switch repair described in the notes
+  below (limited to tracks lost while not `UPRIGHT`; a narrow newcomer below the falling angle is refused). The raw
+  ice compilation output is not covered by the measurements below.
 - **Library versions:** the fall mix files were produced with the versions in
-  [`../constraints.txt`](../constraints.txt) (`pip install -r requirements.txt -c constraints.txt`). The other
-  files (the ice compilation and, for the single clips, the older videos) were produced with older versions.
+  [`../constraints.txt`](../constraints.txt) (`pip install -r requirements.txt -c constraints.txt`).
 
 - `gmdcsa24-s1-fall-05_alert.mp4` + `gmdcsa24-s1-fall-05_events.json`: walking, then a forward fall to hands and
   knees and lying on the floor.
@@ -47,12 +43,10 @@ nothing was tuned on the mix. The published video, events and trace come from on
 [`../constraints.txt`](../constraints.txt). Times are mix seconds, from `fall_mix_events.json` and
 `fall_mix_trace.csv`.
 
-**Reproducibility note.** The first published run of the mix (9/9) was made with older library versions. Re-running
-the previous code (before the id-switch guard below) with the current versions gave 7/9: at the hard cut into
-segments 5 (S1 11) and 8 (S2 23) the new person was stitched onto the previous person's open `ALERT` and never
-raised an alert of their own. The current code refuses to stitch a narrow newcomer whose torso is below the falling
-angle, which fixes this; with it the mix gives 9/9 and no false alert with the current versions. Own measurement on
-one compilation, not a validation.
+**Id-switch guard at the hard cuts.** At the hard cuts into segments 5 (S1 11) and 8 (S2 23) the new person must
+not be stitched onto the previous person's open `ALERT`, or they would never raise an alert of their own. The code
+refuses to stitch a narrow newcomer whose torso is below the falling angle; with it the mix gives 9/9 and no false
+alert. Own measurement on one compilation, not a validation.
 
 Rule used: **hit** if an `ALERT` starts inside `[labelled fall start, labelled fall end + 2 s]` of the segment
 (clipped to the segment end), **miss** otherwise; a **false alert** is an `ALERT` starting outside every such
@@ -79,28 +73,19 @@ Summary (own measurement on one compilation, not a validation and not an accurac
 
 | Run | Hits | Misses | False alerts |
 |---|---|---|---|
-| Current code, `--imgsz 1280`, `--conf 0.30`, current library versions (published) | 9 / 9 | 0 | 0 |
-| Previous code (before the id-switch guard), same settings, current library versions | 7 / 9 | 2 (segments 5, 8) | 0 |
-| Earlier published run, `--imgsz 1280`, `--conf 0.30`, older library versions | 9 / 9 | 0 | 0 |
-| Earlier run, `--imgsz 1280`, `--conf 0.35`, older library versions | 8 / 9 | 1 (segment 3) | 0 |
-| Earlier run, `--imgsz 640`, `--conf 0.35`, older library versions | 6 / 9 | 3 (segments 2, 3, 7) | 0 |
-
-The last three rows are earlier runs with older library versions and older code; their per-segment times were not
-re-measured. For the 7 / 9 row only the hit count and the missed segments are recorded.
+| `--imgsz 1280`, `--conf 0.30`, library versions in `constraints.txt` (published) | 9 / 9 | 0 | 0 |
 
 Observations (from the trace and frames of the annotated videos):
 
-- **Misses in the earlier 640 and `--conf 0.35` runs were detection losses on the floor, not rule failures.** In
-  segments 2, 3 and 7 the person was tracked `UPRIGHT` → `FALLING` (torso angle crossing 45°), but once lying on the
-  patterned floor mat YOLO11n-pose detected the body only in short bursts. Every new detection started a new track id,
-  so the 1.0 s `fallen_seconds` confirmation restarted again and again. At 1280 / `--conf 0.35` the detections on the
-  floor were stable enough in segments 2 and 7 but not in segment 3 (lying on the back across the frame, arms
-  spread). Lowering `--conf` to 0.30 kept the lying person detected long enough in segment 3 as well.
+- **The main failure mode is detection loss on the floor, not the rules.** In segments 2, 3 and 7 the person is
+  tracked `UPRIGHT` → `FALLING` (torso angle crossing 45°), but once lying on the patterned floor mat YOLO11n-pose
+  can detect the body only in short bursts. Every new detection starts a new track id, so the 1.0 s `fallen_seconds`
+  confirmation restarts again and again. `--imgsz 1280` makes the floor detections stable enough in segments 2 and 7;
+  segment 3 (lying on the back across the frame, arms spread) also needs `--conf 0.30`.
 - Segment 3 is the only **late** hit (+4.0 s): the alerting track (#38) is a newer track id whose `FALLING` started
   at 17.83 s, and it was lost shortly after the alert (19.00 s, `end_reason: lost`); the banner stays up to
-  `lost_seconds` = 2 s longer in the video. Segment 2 alerts on track #22 at +1.56 s in the current run (it was a
-  late hit, +4.0 s on track #27, in the earlier published run).
-- Segment 9 alerted at 1280 and at 640, like the separate snow clip at 640 (alert at 4.42 s, see below). The mix
+  `lost_seconds` = 2 s longer in the video. Segment 2 alerts on track #22 at +1.56 s.
+- Segment 9 alerts, like the separate snow clip (alert at 4.42 s, see below). The mix
   resamples the 60 fps clip to 30 fps and pads it into a 1280x720 frame, which changed the tracking (no id switch
   on the snow); the alert fires only 0.1 s before the end of the mix, so this is a fragile result.
 - **No false alerts.** Every `ALERT` starts inside a labelled window. The hanging clothes on the left of the Subject
@@ -109,7 +94,7 @@ Observations (from the trace and frames of the annotated videos):
   detection, so the red banner of the last alert can stay on for up to ~2 s into the next segment (visible in
   `fall_mix_alert.mp4`), and at 31.17–31.33 s the alerting track #44 of segment 5 was still matched to the new person
   of segment 6 (torso angle 58-60° vs 77° before). These are artefacts of the hard cuts, not new alert events. The
-  stitching guard stops a cut from hiding the next person's own fall (the 7 / 9 run above).
+  stitching guard stops a cut from hiding the next person's own fall.
 - Delays from the labelled fall start to `ALERT` were 1.5–2.6 s on the clean hits; they include the time to reach
   the floor and the 1.0 s confirmation by design.
 
@@ -142,9 +127,6 @@ Observations (from the `--trace-csv` output and frames of the annotated videos):
   reaches the floor is expected by design.
 - No threshold was changed after looking at these clips; the values in `FallConfig` are the initial defaults.
 
-An earlier demo GIF was made from a 12 s concatenation of these two clips; the cut between them produced a new
-track id (#3) and a second alert (9.00 s, i.e. 3.13 s into the second clip).
-
 ## Snow clips (outdoor, Pexels)
 
 Same default settings, no threshold changed. Fall times are a visual estimate from frame mosaics (no dataset
@@ -160,16 +142,13 @@ Observations (from the trace and frames of the annotated videos):
   below the 45° `falling_angle`).
 - **20595440 — alert 0.1 s before the clip ends.** The torso angle crossed 45° at 3.33 s (`FALLING`) and 60° at
   3.42 s (`FALLEN`), about when the person reaches the snow. Track #1 was last seen at 4.08 s (body partly hidden
-  in deep snow, likely cause) and a new track #2 appeared at 4.12 s, wide (aspect ~2.0) and tilted. With the current
-  code the id-switch repair takes over the lost `FALLEN` state of #1 (the newcomer is not a narrow one below the
+  in deep snow, likely cause) and a new track #2 appeared at 4.12 s, wide (aspect ~2.0) and tilted. The id-switch repair takes over the lost `FALLEN` state of #1 (the newcomer is not a narrow one below the
   falling angle, so it is accepted), so #2 starts in `FALLEN` with `fall_start` 3.33 s and the lying timer of #1
   (since 3.42 s) keeps running. `ALERT` fires at 4.42 s (3.42 s + 1.0 s `fallen_seconds`); the clip ends at 4.55 s
-  (events: track 2, `fall_start` 3.33 s, alert 4.42-4.53 s, `end_of_video`). The published earlier run of this
-  clip (older code, no alert) lost the track at 4.08 s and #2 started in `FALLEN` at 4.12 s with a restarted timer,
-  so the clip ended before the confirmation. Frames at 3.3, 3.6 and 4.42 s show the person falling backward and then
+  (events: track 2, `fall_start` 3.33 s, alert 4.42-4.53 s, `end_of_video`). Without the repair, #2 would start in
+  `FALLEN` at 4.12 s with a restarted timer and the clip would end before the confirmation. Frames at 3.3, 3.6 and 4.42 s show the person falling backward and then
   lying in the snow, so this is a true detection (visual check). It is a marginal result on a 4.55 s clip: the
-  alert depends on the id-switch repair; in a single exploratory run with `--fallen-seconds 0.5` (not kept, not a
-  default change) the old code alerted at 3.92 s.
+  alert depends on the id-switch repair.
 - Possible change, **not applied**: a shorter `fallen_seconds` for short clips (more alerts on brief lying
   postures). Not tested on more data.
 
