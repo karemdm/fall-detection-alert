@@ -78,8 +78,7 @@ If you use these clips, cite the dataset:
 ## Snow clips (Pexels)
 
 One outdoor clip of an adult falling in snow, downloaded from Pexels (1080p file) and copied with the audio track
-removed (`ffmpeg -c copy -an`, no re-encode, no trim). It is not a slip on ice: no suitable Pexels clip of an
-everyday slip on an icy walkway was found, so this real-time, full-body fall in snow is the closest match.
+removed (`ffmpeg -c copy -an`, no re-encode, no trim). It is not a slip on ice: it is a real-time, full-body fall in snow.
 
 | File | Source | Author | Duration, format | Content | Approx. fall (visual estimate) |
 |---|---|---|---|---|---|
