@@ -21,4 +21,4 @@ fall-alert -i input.mp4 -o outputs/out.mp4 --model yolo11s-pose.pt
 ## License
 
 - YOLO11 pose weights: Ultralytics, AGPL-3.0 (an enterprise license is available from Ultralytics).
-- Trained on COCO-Pose (17 keypoints, person class only). No fine-tuning was done for this project.
+- Trained on COCO-Pose (17 keypoints, person class only). The weights are not fine-tuned.

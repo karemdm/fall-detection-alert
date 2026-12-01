@@ -1,8 +1,8 @@
 # Results
 
-Annotated videos produced by this project, re-encoded to H.264 720p without audio.
+Annotated videos, re-encoded to H.264 720p without audio.
 
-- **Fall mix** (`fall_mix_alert.mp4`): current defaults (`weights/yolo11n-pose.pt`, `--conf 0.30`, `--imgsz 1280`,
+- **Fall mix** (`fall_mix_alert.mp4`): default settings except `--imgsz 1280` (`weights/yolo11n-pose.pt`, `--conf 0.30`,
   ByteTrack, default `FallConfig`; upright tracks with an `n/a` torso angle are not drawn).
 - **Single clips and snow clip** (below): `--conf 0.35`, `--imgsz 640` (default), default `FallConfig`.
 - **Id-switch repair:** the fall mix and the single and snow clips use the id-switch repair described in the notes
@@ -33,20 +33,20 @@ fall-alert -i samples/gmdcsa24-s1-fall-11.mp4 -o outputs/fall-11.mp4 --events-js
 fall-alert -i samples/snow-pexels-20595440.mp4 -o outputs/snow-20595440.mp4 --events-json results/snow-pexels-20595440_events.json --conf 0.35 --no-display
 ```
 
-The single-clip commands pass `--conf 0.35` to match how the published single-clip files were produced.
+The single-clip commands pass `--conf 0.35`, the setting used for the single-clip files.
 
 ## Fall mix
 
 Input: [`../samples/fall_mix_input.mp4`](../samples/README.md#fall-mix-fall_mix_inputmp4) (segment table, sources
-and licenses there). Default thresholds, `weights/yolo11n-pose.pt`, ByteTrack, `--imgsz 1280`, default `--conf 0.30`;
-nothing was tuned on the mix. The published video, events and trace come from one run with the library versions in
+and licenses there). Default thresholds, `weights/yolo11n-pose.pt`, ByteTrack, `--imgsz 1280`, default `--conf 0.30`.
+The video, events and trace come from one run with the library versions in
 [`../constraints.txt`](../constraints.txt). Times are mix seconds, from `fall_mix_events.json` and
 `fall_mix_trace.csv`.
 
 **Id-switch guard at the hard cuts.** At the hard cuts into segments 5 (S1 11) and 8 (S2 23) the new person must
 not be stitched onto the previous person's open `ALERT`, or they would never raise an alert of their own. The code
 refuses to stitch a narrow newcomer whose torso is below the falling angle; with it the mix gives 9/9 and no false
-alert. Own measurement on one compilation, not a validation.
+alert. This is one compilation, not a validation.
 
 Rule used: **hit** if an `ALERT` starts inside `[labelled fall start, labelled fall end + 2 s]` of the segment
 (clipped to the segment end), **miss** otherwise; a **false alert** is an `ALERT` starting outside every such
@@ -69,11 +69,11 @@ Segment 5 is first seen as `FALLEN`.
 | 8 | S2 23, standing, sideways fall | 47.67–51.07 | 48.30 | 49.60 (+1.93 s) | #79 | hit |
 | 9 | Pexels snow, backward fall (visual estimate) | ~53.60–54.30 | 53.23 | 55.13 (+1.53 s), 0.1 s before the end | #84 | hit |
 
-Summary (own measurement on one compilation, not a validation and not an accuracy figure):
+Summary (one compilation; not a validation and not an accuracy figure):
 
 | Run | Hits | Misses | False alerts |
 |---|---|---|---|
-| `--imgsz 1280`, `--conf 0.30`, library versions in `constraints.txt` (published) | 9 / 9 | 0 | 0 |
+| `--imgsz 1280`, `--conf 0.30`, library versions in `constraints.txt` | 9 / 9 | 0 | 0 |
 
 Observations (from the trace and frames of the annotated videos):
 
@@ -103,7 +103,7 @@ on `gmdcsa24-s1-fall-05.mp4` (see the main README).
 
 ## What was measured
 
-Own measurement on **two clips of one subject**. This is a sanity check of the pipeline, not a validation and not
+Measured on **two clips of one subject**. This is a sanity check of the pipeline, not a validation and not
 an accuracy figure. Times are video seconds; labels come from the dataset CSV.
 
 | Clip | Labelled | Last `UPRIGHT` frame | `FALLING` | `FALLEN` | `ALERT` | Alert after label start |
@@ -125,11 +125,11 @@ Observations (from the `--trace-csv` output and frames of the annotated videos):
   and the alert comes from this phase plus the 1.0 s `fallen_seconds` confirmation.
 - The label start marks the beginning of the motion, so a delay of at least `fallen_seconds` after the person
   reaches the floor is expected by design.
-- No threshold was changed after looking at these clips; the values in `FallConfig` are the initial defaults.
+- The thresholds are the generic `FallConfig` defaults; they are not tuned on these clips.
 
 ## Snow clips (outdoor, Pexels)
 
-Same default settings, no threshold changed. Fall times are a visual estimate from frame mosaics (no dataset
+Same default settings. Fall times are a visual estimate from frame mosaics (no dataset
 label); state times come from `--trace-csv`.
 
 | Clip | Fall (visual estimate) | `FALLING` | `FALLEN` | `ALERT` | Upright before? |
@@ -149,8 +149,8 @@ Observations (from the trace and frames of the annotated videos):
   `FALLEN` at 4.12 s with a restarted timer and the clip would end before the confirmation. Frames at 3.3, 3.6 and 4.42 s show the person falling backward and then
   lying in the snow, so this is a true detection (visual check). It is a marginal result on a 4.55 s clip: the
   alert depends on the id-switch repair.
-- Possible change, **not applied**: a shorter `fallen_seconds` for short clips (more alerts on brief lying
-  postures). Not tested on more data.
+- A shorter `fallen_seconds` would confirm alerts sooner on short clips, at the cost of more alerts on brief lying
+  postures.
 
 ## Source footage
 
