@@ -95,20 +95,20 @@ the segment (not minus the detector's `fall_start` in the events JSON, which is 
 
 | Run | Hits | Misses | False alerts | Alert delay after labelled fall start |
 |---|---|---|---|---|
-| `--imgsz 1280`, `--conf 0.30` (default `--conf`; published video, see [why 1280](docs/how-it-works.md)) | **9 / 9** | 0 | 0 | 1.5–2.6 s; one late hit at +4.0 s (S3 04) |
+| `--imgsz 1280`, `--conf 0.30` (default `--conf`) | **9 / 9** | 0 | 0 | 1.5–2.6 s; one late hit at +4.0 s (S3 04) |
 
 The run uses the library versions in [`constraints.txt`](constraints.txt)
 (`pip install -r requirements.txt -c constraints.txt`). At the hard cuts into S1 11 and S2 23 the new person is not
 stitched onto the previous person's open `ALERT`: a narrow newcomer below the falling angle is treated as a new person.
 
-Own measurement on one compilation, not a validation. Lowering `--conf` to 0.30 kept the person lying on the
-patterned floor detected long enough to confirm the two hard segments. When the pose model loses the person lying
+Measured on one compilation; this is not a validation. With `--conf 0.30` the person lying on the patterned floor
+stays detected long enough to be confirmed in the two hardest segments. When the pose model loses the person lying
 on the floor, each re-detection starts a new track and restarts the 1.0 s confirmation.
 Per-segment table, events and observations: [results/README.md](results/README.md#fall-mix).
 
 ### Single clips
 
-Outputs produced by this project on two indoor GMDCSA24 clips and one outdoor Pexels snow clip (re-encoded to
+Outputs on two indoor GMDCSA24 clips and one outdoor Pexels snow clip (re-encoded to
 H.264 720p, no audio):
 
 | File | Content |
@@ -118,7 +118,7 @@ H.264 720p, no audio):
 | [`results/snow-pexels-20595440_alert.mp4`](results/snow-pexels-20595440_alert.mp4) | Outdoor: man kicks a tree, falls backward and lies in deep snow (clip ends ~1 s later). |
 
 Measured with the default fall thresholds (the three single clips were run with `--conf 0.35`, see
-[results/README.md](results/README.md); own measurement on 5 clips, not a validation; snow and UniData fall times are
+[results/README.md](results/README.md); 5 clips, not a validation; snow and UniData fall times are
 a visual estimate, GMDCSA24 times are dataset labels). The UniData clips are CC BY-NC-ND, so only their numbers
 are reported (no annotated video):
 
@@ -133,8 +133,8 @@ are reported (no annotated video):
 For small or distant people, run with `--imgsz 1280`.
 
 No false alerts on any clip. On the snow clip the alert fires only 0.1 s before the end of the video: the tracker
-switched id at 4.1 s (#1 to #2) and the current code carries the fall state over to the new id, so the 1.0 s
-`fallen_seconds` timer was not restarted. It is a fragile result on a 4.55 s clip. Details in
+switched id at 4.1 s (#1 to #2) and the id-switch repair carries the fall state over to the new id, so the 1.0 s
+`fallen_seconds` timer is not restarted. It is a fragile result on a 4.55 s clip. Details in
 [results/README.md](results/README.md#snow-clips-outdoor-pexels).
 
 Event files, observations and attribution: [results/README.md](results/README.md).
@@ -152,7 +152,7 @@ processing are sped up in the recording.
 fall-alert -i local_test/ice_cut.mp4 -o local_test/ice_cut_alert.mp4 --model yolo26s-pose.pt --conf 0.20 --events-json local_test/ice_cut.json
 ```
 
-All three falls raise an alert (1.0–1.2 s after `FALLING`, as configured). Configurations compared on these clips
+All three falls raise an alert (1.0–1.2 s after `FALLING`, as configured). Pose model, `--imgsz` and `--conf` combinations on these clips
 (alerts out of 3 on the cut; out of the 5–6 visible slips on the 55 s excerpt 1:05–2:00 of the compilation):
 
 | Pose model | `--imgsz` | `--conf` | Cut (3 falls) | 55 s excerpt |
@@ -166,9 +166,9 @@ All three falls raise an alert (1.0–1.2 s after `FALLING`, as configured). Con
 | `yolo26s-pose` | 1280 | 0.20 | 2 | — |
 | `yolo26m-pose` | 640 | 0.20 | 1 | — |
 
-Own measurement on a few clips, not a validation. On small, handheld and portrait footage the newer
-`yolo26s-pose` keeps the person lying on the ground detected much longer than the nano model; a larger input size
-or the medium model did not help here (the clips are low resolution and upscaled). Misses come from the pose model
+Measured on a few clips; this is not a validation. On small, handheld and portrait footage `yolo26s-pose`
+keeps the person lying on the ground detected longer than the nano model; a larger input size
+or the medium model did not help on these clips (they are low resolution and upscaled). Misses come from the pose model
 losing the person on the ground, not from the rules.
 
 ## Usage
